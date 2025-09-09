@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Catch the Elongma Coin</title>
+  <style>
+    body {
+      margin: 0;
+      text-align: center;
+      background: linear-gradient(to bottom, #1a1a1a, #000);
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    h1 { margin: 10px; }
+    canvas {
+      background: #0d1117;
+      border: 3px solid gold;
+      border-radius: 12px;
+      display: block;
+      margin: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>💰 Catch the Elongma Coin 🚀</h1>
+  <p>Move left/right ← → or tap sides of screen</p>
+  <canvas id="game" width="500" height="600"></canvas>
+  <div id="score">Score: 0 | Missed: 0</div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const W = canvas.width, H = canvas.height;
+
+    // Sounds
+    const catchSound = new Audio("https://actions.google.com/sounds/v1/cartoon/pop.ogg");
+    const missSound = new Audio("https://actions.google.com/sounds/v1/cartoon/woodpecker.ogg");
+
+    // Player basket
+    const basket = { x: W/2-40, y: H-60, w: 80, h: 40, speed: 7 };
+
+    // Elongma logo coin
+    const coinImg = new Image();
+    coinImg.src = "https://black-labour-buzzard-448.mypinata.cloud/ipfs/bafybeiddmwvy45g4zsxgngsiihxq7tztvjenjkt5utrdgwla5vhxnihmp4";
+
+    class Coin {
+      constructor() {
+        this.x = Math.random()*(W-40);
+        this.y = -40;
+        this.size = 50;
+        this.speed = 4 + Math.random()*2;
+      }
+      update(){ this.y += this.speed; }
+      draw(){ ctx.drawImage(coinImg, this.x, this.y, this.size, this.size); }
+    }
+
+    let coins = [];
+    let score = 0, missed = 0, gameOver = false;
+
+    function reset(){
+      coins=[]; score=0; missed=0; gameOver=false;
+      loop();
+    }
+
+    function drawBasket(){
+      ctx.fillStyle="gold";
+      ctx.fillRect(basket.x,basket.y,basket.w,basket.h);
+      ctx.fillStyle="black";
+      ctx.fillText("🚀", basket.x+20, basket.y+28);
+    }
+
+    function loop(){
+      ctx.fillStyle="#111"; ctx.fillRect(0,0,W,H);
+
+      // Spawn coins
+      if(Math.random()<0.03) coins.push(new Coin());
+
+      // Update & draw coins
+      for(let i=coins.length-1;i>=0;i--){
+        let c=coins[i]; c.update(); c.draw();
+        if(c.y+c.size>=basket.y && c.x+40>basket.x && c.x<basket.x+basket.w){
+          catchSound.play();
+          score++; coins.splice(i,1);
+        }
+        else if(c.y>H){
+          missed++; missSound.play();
+          coins.splice(i,1);
+        }
+      }
+
+      // Draw basket
+      drawBasket();
+
+      // Score
+      document.getElementById("score").innerText="Score: "+score+" | Missed: "+missed;
+
+      // Game over
+      if(missed>=3){
+        ctx.fillStyle="rgba(0,0,0,0.7)";
+        ctx.fillRect(0,0,W,H);
+        ctx.fillStyle="white"; ctx.font="24px Arial";
+        ctx.fillText("💀 Game Over! Tap / Space to Restart", 50,H/2);
+        gameOver=true; return;
+      }
+
+      if(!gameOver) requestAnimationFrame(loop);
+    }
+
+    // Controls
+    document.addEventListener("keydown", e=>{
+      if(e.code==="ArrowLeft") basket.x-=basket.speed;
+      if(e.code==="ArrowRight") basket.x+=basket.speed;
+      if(e.code==="Space" && gameOver) reset();
+    });
+    canvas.addEventListener("click", e=>{
+      if(gameOver) reset();
+      else {
+        if(e.offsetX<W/2) basket.x-=basket.speed*2;
+        else basket.x+=basket.speed*2;
+      }
+    });
+
+    loop();
+  </script>
+</body>
+    </html>
